@@ -81,6 +81,8 @@ import androidx.media3.exoplayer.ExoPlaybackException;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.RenderersFactory;
 import android.media.AudioFormat;
+import android.media.AudioTrack;
+import androidx.media3.exoplayer.audio.DefaultAudioTrackProvider;
 import androidx.media3.exoplayer.audio.AudioCapabilities;
 import androidx.media3.exoplayer.audio.AudioSink;
 import androidx.media3.exoplayer.audio.DefaultAudioSink;
@@ -1231,44 +1233,45 @@ public class PlayerActivity extends Activity {
                 .setTsExtractorTimestampSearchBytes(1500 * TsExtractor.TS_PACKET_SIZE);
         MediaCodecUtil.setMapDV7ToHevc(mPrefs.mapDV7ToHevc);
         @SuppressLint("WrongConstant") RenderersFactory renderersFactory = new DefaultRenderersFactory(this) {
-            @Override
-            protected AudioSink buildAudioSink(
-                    Context context,
-                    boolean enableFloatOutput,
-                    boolean enableAudioTrackPlaybackParams) {
-                AudioCapabilities forcedCaps = new AudioCapabilities(
-                        new int[] {
-                                AudioFormat.ENCODING_PCM_16BIT,
-                                AudioFormat.ENCODING_AC3,
-                                AudioFormat.ENCODING_DTS
-                        },
-                        2
-                );
-                DefaultAudioSink baseSink = new DefaultAudioSink.Builder(context)
-                        .setAudioCapabilities(forcedCaps)
-                        .setEnableFloatOutput(enableFloatOutput)
-                        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                        .build();
-                return (AudioSink) java.lang.reflect.Proxy.newProxyInstance(
-                     AudioSink.class.getClassLoader(),
-                     new Class<?>[] { AudioSink.class },
-                     (proxy, method, args) -> {
-                         if (args != null && args.length > 0 && args[0] instanceof Format) {
-                             Format f = (Format) args[0];
-                             if (MimeTypes.AUDIO_AC3.equals(f.sampleMimeType)
-                                     || MimeTypes.AUDIO_DTS.equals(f.sampleMimeType)) {
-                                 args[0] = f.buildUpon().setChannelCount(2).build();
-                             }
-                         }
-                         try {
-                             return method.invoke(baseSink, args);
-                         } catch (java.lang.reflect.InvocationTargetException e) {
-                             throw e.getTargetException();
-                         }
-                     }
+         @Override
+         protected AudioSink buildAudioSink(
+                 Context context,
+                 boolean enableFloatOutput,
+                 boolean enableAudioTrackPlaybackParams) {
+             AudioCapabilities forcedCaps = new AudioCapabilities(
+                     new int[] {
+                             AudioFormat.ENCODING_PCM_16BIT,
+                             AudioFormat.ENCODING_AC3,
+                             AudioFormat.ENCODING_DTS
+                     },
+                     6
              );
-            }
-        }.setExtensionRendererMode(mPrefs.decoderPriority);
+             return new DefaultAudioSink.Builder(context)
+                     .setAudioCapabilities(forcedCaps)
+                     .setEnableFloatOutput(enableFloatOutput)
+                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                     .setAudioTrackProvider(new DefaultAudioTrackProvider() {
+                         @Override
+                         public AudioTrack getAudioTrack(
+                                 AudioSink.AudioTrackConfig audioTrackConfig,
+                                 AudioAttributes audioAttributes,
+                                 int audioSessionId) {
+                             if (audioTrackConfig.encoding == C.ENCODING_AC3
+                                     || audioTrackConfig.encoding == C.ENCODING_DTS) {
+                                 audioTrackConfig = new AudioSink.AudioTrackConfig(
+                                         audioTrackConfig.encoding,
+                                         audioTrackConfig.sampleRate,
+                                         AudioFormat.CHANNEL_OUT_STEREO,
+                                         audioTrackConfig.tunneling,
+                                         audioTrackConfig.offload,
+                                         audioTrackConfig.bufferSize);
+                             }
+                             return super.getAudioTrack(audioTrackConfig, audioAttributes, audioSessionId);
+                         }
+                     })
+                     .build();
+         }
+     }.setExtensionRendererMode(mPrefs.decoderPriority);
 
         ExoPlayer.Builder playerBuilder = new ExoPlayer.Builder(this, renderersFactory)
                 .setTrackSelector(trackSelector)
