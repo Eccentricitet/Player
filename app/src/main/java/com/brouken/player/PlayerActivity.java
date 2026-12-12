@@ -1257,7 +1257,6 @@ public class PlayerActivity extends Activity {
                              android.media.AudioAttributes directAttrs = new android.media.AudioAttributes.Builder()
                                      .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
                                      .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE)
-                                     .setFlags(android.media.AudioAttributes.FLAG_HW_AV_SYNC)
                                      .build();
                              AudioFormat directFormat = new AudioFormat.Builder()
                                      .setEncoding(audioTrackConfig.encoding)
@@ -1268,6 +1267,7 @@ public class PlayerActivity extends Activity {
                                      .setAudioAttributes(directAttrs)
                                      .setAudioFormat(directFormat)
                                      .setTransferMode(AudioTrack.MODE_STREAM)
+                                     .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_POWER_SAVING)
                                      .setBufferSizeInBytes(audioTrackConfig.bufferSize)
                                      .setSessionId(audioSessionId)
                                      .build();
