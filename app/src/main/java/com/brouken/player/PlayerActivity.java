@@ -1246,29 +1246,24 @@ public class PlayerActivity extends Activity {
                      },
                      6
              );
+             DefaultAudioTrackProvider defaultProvider = new DefaultAudioTrackProvider();
              return new DefaultAudioSink.Builder(context)
                      .setAudioCapabilities(forcedCaps)
                      .setEnableFloatOutput(enableFloatOutput)
                      .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                     .setAudioTrackProvider(new DefaultAudioTrackProvider() {
-                         @Override
-                         public AudioTrack getAudioTrack(
-                                 AudioSink.AudioTrackConfig audioTrackConfig,
-                                 AudioAttributes audioAttributes,
-                                 int audioSessionId,
-                                 Context trackContext) {
-                             if (audioTrackConfig.encoding == C.ENCODING_AC3
-                                     || audioTrackConfig.encoding == C.ENCODING_DTS) {
-                                 audioTrackConfig = new AudioSink.AudioTrackConfig(
-                                         audioTrackConfig.encoding,
-                                         audioTrackConfig.sampleRate,
-                                         AudioFormat.CHANNEL_OUT_STEREO,
-                                         audioTrackConfig.tunneling,
-                                         audioTrackConfig.offload,
-                                         audioTrackConfig.bufferSize);
-                             }
-                             return super.getAudioTrack(audioTrackConfig, audioAttributes, audioSessionId, trackContext);
+                     .setAudioTrackProvider((audioTrackConfig, audioAttributes, audioSessionId, trackContext) -> {
+                         if (audioTrackConfig.encoding == C.ENCODING_AC3
+                                 || audioTrackConfig.encoding == C.ENCODING_DTS) {
+                             audioTrackConfig = new AudioSink.AudioTrackConfig(
+                                     audioTrackConfig.encoding,
+                                     audioTrackConfig.sampleRate,
+                                     AudioFormat.CHANNEL_OUT_STEREO,
+                                     audioTrackConfig.tunneling,
+                                     audioTrackConfig.offload,
+                                     audioTrackConfig.bufferSize);
                          }
+                         return defaultProvider.getAudioTrack(
+                                 audioTrackConfig, audioAttributes, audioSessionId, trackContext);
                      })
                      .build();
          }
