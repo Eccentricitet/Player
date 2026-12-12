@@ -80,6 +80,11 @@ import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlaybackException;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.RenderersFactory;
+import android.media.AudioFormat;
+import androidx.media3.exoplayer.audio.AudioCapabilities;
+import androidx.media3.exoplayer.audio.AudioSink;
+import androidx.media3.exoplayer.audio.DefaultAudioSink;
+import androidx.media3.exoplayer.audio.ForwardingAudioSink;
 import androidx.media3.exoplayer.SeekParameters;
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
@@ -1225,8 +1230,52 @@ public class PlayerActivity extends Activity {
                 .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS)
                 .setTsExtractorTimestampSearchBytes(1500 * TsExtractor.TS_PACKET_SIZE);
         MediaCodecUtil.setMapDV7ToHevc(mPrefs.mapDV7ToHevc);
-        @SuppressLint("WrongConstant") RenderersFactory renderersFactory = new DefaultRenderersFactory(this)
-                .setExtensionRendererMode(mPrefs.decoderPriority);
+        @SuppressLint("WrongConstant") RenderersFactory renderersFactory = new DefaultRenderersFactory(this) {
+            @Override
+            protected AudioSink buildAudioSink(
+                    Context context,
+                    boolean enableFloatOutput,
+                    boolean enableAudioTrackPlaybackParams) {
+                AudioCapabilities forcedCaps = new AudioCapabilities(
+                        new int[] {
+                                AudioFormat.ENCODING_PCM_16BIT,
+                                AudioFormat.ENCODING_AC3,
+                                AudioFormat.ENCODING_DTS
+                        },
+                        6
+                );
+                DefaultAudioSink baseSink = new DefaultAudioSink.Builder(context)
+                        .setAudioCapabilities(forcedCaps)
+                        .setEnableFloatOutput(enableFloatOutput)
+                        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                        .build();
+                return new ForwardingAudioSink(baseSink) {
+                    private Format patchFormat(Format format) {
+                        if (MimeTypes.AUDIO_AC3.equals(format.sampleMimeType)
+                                || MimeTypes.AUDIO_DTS.equals(format.sampleMimeType)) {
+                            return format.buildUpon().setChannelCount(2).build();
+                        }
+                        return format;
+                    }
+
+                    @Override
+                    public boolean supportsFormat(Format format) {
+                        return super.supportsFormat(patchFormat(format));
+                    }
+
+                    @Override
+                    public int getFormatSupport(Format format) {
+                        return super.getFormatSupport(patchFormat(format));
+                    }
+
+                    @Override
+                    public void configure(Format inputFormat, int specifiedBufferSize, int[] outputChannels)
+                            throws ConfigurationException {
+                        super.configure(patchFormat(inputFormat), specifiedBufferSize, outputChannels);
+                    }
+                };
+            }
+        }.setExtensionRendererMode(mPrefs.decoderPriority);
 
         ExoPlayer.Builder playerBuilder = new ExoPlayer.Builder(this, renderersFactory)
                 .setTrackSelector(trackSelector)
