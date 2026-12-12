@@ -1249,31 +1249,24 @@ public class PlayerActivity extends Activity {
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                         .build();
-                return new ForwardingAudioSink(baseSink) {
-                    private Format patchFormat(Format format) {
-                        if (MimeTypes.AUDIO_AC3.equals(format.sampleMimeType)
-                                || MimeTypes.AUDIO_DTS.equals(format.sampleMimeType)) {
-                            return format.buildUpon().setChannelCount(2).build();
-                        }
-                        return format;
-                    }
-
-                    @Override
-                    public boolean supportsFormat(Format format) {
-                        return super.supportsFormat(patchFormat(format));
-                    }
-
-                    @Override
-                    public int getFormatSupport(Format format) {
-                        return super.getFormatSupport(patchFormat(format));
-                    }
-
-                    @Override
-                    public void configure(Format inputFormat, int specifiedBufferSize, int[] outputChannels)
-                            throws ConfigurationException {
-                        super.configure(patchFormat(inputFormat), specifiedBufferSize, outputChannels);
-                    }
-                };
+                return (AudioSink) java.lang.reflect.Proxy.newProxyInstance(
+                     AudioSink.class.getClassLoader(),
+                     new Class<?>[] { AudioSink.class },
+                     (proxy, method, args) -> {
+                         if (args != null && args.length > 0 && args[0] instanceof Format) {
+                             Format f = (Format) args[0];
+                             if (MimeTypes.AUDIO_AC3.equals(f.sampleMimeType)
+                                     || MimeTypes.AUDIO_DTS.equals(f.sampleMimeType)) {
+                                 args[0] = f.buildUpon().setChannelCount(2).build();
+                             }
+                         }
+                         try {
+                             return method.invoke(baseSink, args);
+                         } catch (java.lang.reflect.InvocationTargetException e) {
+                             throw e.getTargetException();
+                         }
+                     }
+             );
             }
         }.setExtensionRendererMode(mPrefs.decoderPriority);
 
