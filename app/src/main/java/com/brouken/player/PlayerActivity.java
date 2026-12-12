@@ -1254,13 +1254,23 @@ public class PlayerActivity extends Activity {
                      .setAudioTrackProvider((audioTrackConfig, audioAttributes, audioSessionId, trackContext) -> {
                          if (audioTrackConfig.encoding == C.ENCODING_AC3
                                  || audioTrackConfig.encoding == C.ENCODING_DTS) {
-                             audioTrackConfig = new AudioSink.AudioTrackConfig(
-                                     audioTrackConfig.encoding,
-                                     audioTrackConfig.sampleRate,
-                                     AudioFormat.CHANNEL_OUT_STEREO,
-                                     audioTrackConfig.tunneling,
-                                     audioTrackConfig.offload,
-                                     audioTrackConfig.bufferSize);
+                             android.media.AudioAttributes directAttrs = new android.media.AudioAttributes.Builder()
+                                     .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                                     .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE)
+                                     .setFlags(android.media.AudioAttributes.FLAG_HW_AV_SYNC)
+                                     .build();
+                             AudioFormat directFormat = new AudioFormat.Builder()
+                                     .setEncoding(audioTrackConfig.encoding)
+                                     .setSampleRate(audioTrackConfig.sampleRate)
+                                     .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                                     .build();
+                             return new AudioTrack.Builder()
+                                     .setAudioAttributes(directAttrs)
+                                     .setAudioFormat(directFormat)
+                                     .setTransferMode(AudioTrack.MODE_STREAM)
+                                     .setBufferSizeInBytes(audioTrackConfig.bufferSize)
+                                     .setSessionId(audioSessionId)
+                                     .build();
                          }
                          return defaultProvider.getAudioTrack(
                                  audioTrackConfig, audioAttributes, audioSessionId, trackContext);
