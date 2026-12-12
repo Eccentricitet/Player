@@ -1255,7 +1255,8 @@ public class PlayerActivity extends Activity {
                          public AudioTrack getAudioTrack(
                                  AudioSink.AudioTrackConfig audioTrackConfig,
                                  AudioAttributes audioAttributes,
-                                 int audioSessionId) {
+                                 int audioSessionId,
+                                 Context trackContext) {
                              if (audioTrackConfig.encoding == C.ENCODING_AC3
                                      || audioTrackConfig.encoding == C.ENCODING_DTS) {
                                  audioTrackConfig = new AudioSink.AudioTrackConfig(
@@ -1266,7 +1267,7 @@ public class PlayerActivity extends Activity {
                                          audioTrackConfig.offload,
                                          audioTrackConfig.bufferSize);
                              }
-                             return super.getAudioTrack(audioTrackConfig, audioAttributes, audioSessionId);
+                             return super.getAudioTrack(audioTrackConfig, audioAttributes, audioSessionId, trackContext);
                          }
                      })
                      .build();
