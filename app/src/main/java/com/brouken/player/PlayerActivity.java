@@ -1242,7 +1242,7 @@ public class PlayerActivity extends Activity {
                                 AudioFormat.ENCODING_AC3,
                                 AudioFormat.ENCODING_DTS
                         },
-                        6
+                        2
                 );
                 DefaultAudioSink baseSink = new DefaultAudioSink.Builder(context)
                         .setAudioCapabilities(forcedCaps)
