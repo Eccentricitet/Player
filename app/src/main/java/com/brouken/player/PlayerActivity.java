@@ -1267,7 +1267,7 @@ public class PlayerActivity extends Activity {
                                      .setAudioAttributes(directAttrs)
                                      .setAudioFormat(directFormat)
                                      .setTransferMode(AudioTrack.MODE_STREAM)
-                                     .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_POWER_SAVING)
+                                     .setOffloadedPlayback(true)
                                      .setBufferSizeInBytes(audioTrackConfig.bufferSize)
                                      .setSessionId(audioSessionId)
                                      .build();
